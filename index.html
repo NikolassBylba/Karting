@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BKS Karting Championship</title>
+<script src="https://telegram.org"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:#0d0f12;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;height:100vh;width:100vw;touch-action:none}
+  #menu,#finishModal{position:fixed;inset:0;background:radial-gradient(circle at 50% 0%,#2b1216 0%,#12151b 50%,#0b0d10 100%);display:flex;flex-direction:column;padding:12px 16px;z-index:50;overflow-y:auto}
+  #finishModal{display:none;align-items:center;justify-content:center;background:rgba(10,12,16,.94);backdrop-filter:blur(6px);z-index:60}
+  .menu-wrap{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;gap:10px}
+  .topbar{display:flex;justify-content:space-between;align-items:center}
+  .logo{font-size:22px;font-weight:900;letter-spacing:1px;font-style:italic}.logo span{color:#e10600}
+  .wallet{background:rgba(0,230,118,.12);border:1px solid rgba(0,230,118,.4);padding:5px 14px;border-radius:20px;font-weight:800;font-size:14px;color:#00e676}
+  .cols{display:flex;flex-direction:column;gap:12px}
+  .col{display:flex;flex-direction:column;gap:8px;flex:1}
+  @media (orientation:landscape) and (min-width:560px){
+    .cols{flex-direction:row;align-items:stretch}
+    #menu{justify-content:center;padding:10px 18px}
+  }
+  .showroom{height:98px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(225,6,0,.09));border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+  .sr-info h3{font-size:15px;font-weight:800;margin-bottom:3px}.sr-info p{font-size:11px;color:#9aa0a6;line-height:1.35}
+  .sr-badge{display:inline-block;background:#e10600;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:4px;margin-bottom:4px}
+  .st{font-size:11px;text-transform:uppercase;color:#8e95a0;letter-spacing:1px;font-weight:700;display:flex;justify-content:space-between}
+  .cards{display:flex;flex-direction:column;gap:6px}
+  .card{background:rgba(25,29,36,.88);border:1.5px solid #262b35;border-radius:12px;padding:8px 11px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  .card.sel{border-color:#e10600;background:linear-gradient(90deg,rgba(225,6,0,.18),rgba(25,29,36,.95))}
+  .tr-left{display:flex;align-items:center;gap:10px}
+  .mini-map{width:40px;height:40px;background:#12151a;border-radius:9px;border:1px solid #2c323d;flex-shrink:0}
+  .card h4{font-size:13px;font-weight:800;margin-bottom:2px}.card p{font-size:11px;color:#9aa0a6}
+  .rec-tag{font-size:11px;color:#ffd700;font-weight:800;text-align:right}
+  .bars{display:flex;gap:3px;margin-top:4px}.bar{width:11px;height:4px;border-radius:2px;background:#2c323d}.bar.on{background:#e10600}
+  .ubtn{background:linear-gradient(180deg,#ff2a1f,#c90500);border:none;color:#fff;padding:8px 12px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer;min-width:64px}
+  .ubtn:disabled{background:#232730;color:#666}
+  .big-btn{width:100%;padding:14px;border-radius:12px;border:none;margin-top:auto;background:linear-gradient(90deg,#e10600,#ff3b30);color:#fff;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 16px rgba(225,6,0,.4)}
+  #hud{display:none;justify-content:space-between;align-items:center;padding:7px 14px;background:#14171d;border-bottom:2px solid #e10600;font-size:12px;font-weight:800}
+  #hud span{color:#ff4d4d}#backBtn{background:#252a34;border:1px solid #3c4250;color:#fff;padding:4px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+  #speedo{display:none;position:fixed;top:44px;right:14px;background:rgba(16,19,24,.9);border:2px solid #e10600;border-radius:12px;padding:5px 12px;text-align:right;z-index:15}
+  #sVal{font-size:22px;font-weight:900;line-height:1}#pitW{font-size:10px;color:#ffd700;font-weight:800;display:none}
+  #lights{display:none;position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#111318;border:2px solid #333;border-radius:14px;padding:8px 14px;gap:10px;z-index:40}
+  .bulb{width:22px;height:22px;border-radius:50%;background:#2a1212;border:2px solid #444}.bulb.on{background:#ff1e1e;box-shadow:0 0 14px #ff1e1e}
+  .fin-box{width:100%;max-width:360px;background:#181c24;border:2px solid #e10600;border-radius:20px;padding:22px;text-align:center}
+  .fin-place{font-size:38px;font-weight:900;color:#ffd700;margin:6px 0}
+  .fin-prize{font-size:22px;font-weight:800;color:#00e676;margin:12px 0 18px}
+  canvas#c{display:none}
+  #btns{position:fixed;bottom:16px;left:20px;right:20px;display:none;justify-content:space-between;z-index:30;pointer-events:none}
+  .grp{display:flex;gap:14px;pointer-events:auto}.ctrl{width:66px;height:66px;border-radius:50%;background:rgba(20,23,28,.85);border:2px solid rgba(255,255,255,.45);color:#fff;font-size:22px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+  .ctrl.act{background:#e10600;transform:scale(.93)}
+</style>
+</head>
+<body>
+<div id="menu">
+  <div class="menu-wrap">
+    <div class="topbar">
+      <div class="logo">BKS <span>KARTING</span></div>
+      <div class="wallet">💰 <span id="mVal">500</span>$</div>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <div class="showroom">
+          <div class="sr-info">
+            <div class="sr-badge">ШАССИ BKS-01</div>
+            <h3 id="kartRank">Клубный карт</h3>
+            <p id="kartSpecs"></p>
+          </div>
+          <canvas id="previewC" width="120" height="86"></canvas>
+        </div>
+        <div class="st"><span>1. Выбор автодрома (10 кругов)</span><span>Приз</span></div>
+        <div class="cards" id="tList"></div>
+      </div>
+      <div class="col">
+        <div class="st"><span>2. Инженерный бокс</span><span>Тюнинг карта</span></div>
+        <div class="cards" id="uList"></div>
+        <button class="big-btn" id="startBtn">🏁 СТАРТ ГОНКИ (10 КРУГОВ)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <button id="backBtn">☰ Бокс</button>
+  <div>ПОЗ: <span id="pos">1/4</span></div>
+  <div>КРУГ: <span id="lap">1/10</span></div>
+  <div>ВРЕМЯ: <span id="time">0.00</span>с</div>
+  <div>РЕК: <span id="best">--.--</span></div>
+</div>
+<div id="lights"><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div></div>
+<div id="speedo"><div id="sVal">0</div><div style="font-size:10px;color:#9aa0a6">КМ/Ч</div><div id="pitW">PIT LIMITER</div></div>
+<canvas id="c"></canvas>
+<div id="btns">
+  <div class="grp"><div class="ctrl" id="l">◀</div><div class="ctrl" id="r">▶</div></div>
+  <div class="grp"><div class="ctrl" id="b">S</div><div class="ctrl" id="g">W</div></div>
+</div>
+
+<div id="finishModal">
+  <div class="fin-box">
+    <div style="font-size:12px;color:#9aa0a6;text-transform:uppercase;letter-spacing:1px">ФИНИШ ГОНКИ</div>
+    <div class="fin-place" id="finPlace">1 МЕСТО 🏆</div>
+    <div id="finBest" style="font-size:13px;color:#ccc">Лучший круг: --.--</div>
+    <div class="fin-prize" id="finPrize">+600$</div>
+    <button class="big-btn" id="claimBtn">💰 ЗАБРАТЬ НАГРАДУ</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
